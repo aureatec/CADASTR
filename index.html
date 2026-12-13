@@ -9,6 +9,7 @@
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#0b0f0d;--mut:#4a5550;--em:#00a86b;--pink:#ffd6e0;--line:#cfd8d3;--err:#c0263b}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;margin:0;overflow-x:clip}
 .pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .top{background:var(--em);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:24px}
@@ -43,7 +44,10 @@ input:focus{outline:3px solid color-mix(in srgb,var(--em) 40%,transparent);borde
 .done{border:2px solid var(--em);border-radius:14px;padding:18px;display:grid;gap:10px}
 .done h2{margin:0;font-size:20px}
 .wa{display:flex;justify-content:center;align-items:center;background:#25d366;color:#04140d;font-weight:800;text-decoration:none;border-radius:12px;padding:14px;min-height:52px}
-.dl{text-align:center;font-weight:600;color:var(--ink)}
+.dl{text-align:center;font-weight:600;color:var(--ink);padding:6px}
+.photo+.photo{margin-top:0}
+.ok{position:absolute;left:10px;right:10px;bottom:10px;background:#00a86b;color:#fff;font-weight:800;text-align:center;padding:10px;border-radius:10px}
+.st{margin:0;text-align:center;font-weight:600;color:#00704a}
 .alt{font-size:14px;color:var(--mut)}
 @media(max-width:560px){.row{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -77,32 +81,33 @@ input:focus{outline:3px solid color-mix(in srgb,var(--em) 40%,transparent);borde
     </div></div>
 
   <section class="photo" id="w-foto">
-    <h2>Foto do rosto</h2>
+    <h2>1. Foto do rosto</h2>
     <ul>
       <li><b>Fundo branco</b> atrás de você (uma parede branca serve)</li>
       <li>Rosto de frente, dentro da moldura, olhando para a câmera</li>
       <li>Sem boné, óculos escuros ou máscara</li>
       <li>Lugar bem iluminado, sem sombra no rosto</li>
     </ul>
-    <div class="cam" id="cam">
-      <video id="vid" playsinline muted hidden></video>
-      <img id="pic" alt="Sua foto" hidden>
-      <div class="ph" id="ph">Toque em “Abrir câmera”</div>
-      <svg id="guide" viewBox="0 0 300 400" hidden><defs><mask id="m"><rect width="300" height="400" fill="#fff"/><ellipse cx="150" cy="175" rx="92" ry="122" fill="#000"/></mask></defs><rect width="300" height="400" fill="rgba(0,0,0,.45)" mask="url(#m)"/><ellipse cx="150" cy="175" rx="92" ry="122" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><text x="150" y="380" fill="#fff" font-size="16" font-weight="700" text-anchor="middle" font-family="sans-serif">Rosto dentro da moldura</text></svg>
-    </div>
-    <div class="btns">
-      <button type="button" class="b" id="open">Abrir câmera</button>
-      <button type="button" class="b shot" id="shot" hidden>Tirar foto</button>
-      <button type="button" class="b sec" id="flip" hidden>Trocar câmera</button>
-      <button type="button" class="b sec" id="redo" hidden>Tirar outra foto</button>
-    </div>
+    <div class="slot" data-slot="foto" data-facing="user" data-w="600" data-h="800" data-label="Rosto dentro da moldura" data-shape="oval"></div>
+  </section>
+
+  <section class="photo" id="w-cracha">
+    <h2>2. Foto do crachá</h2>
+    <ul>
+      <li>Coloque o crachá sobre um <b>fundo escuro</b>, com a frente para cima</li>
+      <li>Encaixe o crachá inteiro dentro da moldura</li>
+      <li>Sem reflexo de luz em cima do nome e da foto</li>
+      <li>Confira se dá para ler o nome antes de enviar</li>
+    </ul>
+    <div class="slot" data-slot="cracha" data-facing="environment" data-w="900" data-h="1200" data-label="Crachá inteiro dentro da moldura" data-shape="card"></div>
   </section>
 
   <button class="send" type="submit">Enviar pelo WhatsApp</button>
   <div class="done" id="done" hidden>
     <h2>Quase lá</h2>
-    <p>Se o WhatsApp não abriu com a foto, salve a foto, toque em “Abrir WhatsApp”, envie a mensagem e <b>anexe a foto</b> na mesma conversa.</p>
-    <a class="dl" id="dl" href="#" download="foto-cadastro.jpg">Salvar foto no celular</a>
+    <p>Se o WhatsApp não abriu com as fotos, salve as duas fotos, toque em “Abrir WhatsApp”, envie a mensagem e <b>anexe as duas fotos</b> na mesma conversa.</p>
+    <a class="dl" id="dl1" href="#">Salvar foto do rosto</a>
+    <a class="dl" id="dl2" href="#">Salvar foto do crachá</a>
     <a class="wa" id="wa" href="#" target="_blank" rel="noopener">Abrir WhatsApp</a>
     <p class="alt">Número do controle de acesso: (17) 99113-2404</p>
   </div>
@@ -114,55 +119,76 @@ input:focus{outline:3px solid color-mix(in srgb,var(--em) 40%,transparent);borde
 const NUM='5517991132404';
 const $=id=>document.getElementById(id);
 const dig=s=>s.replace(/\D/g,'');
-let stream=null,facing='user',blob=null;
-
 const maskCPF=v=>{v=dig(v).slice(0,11);return v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')};
 const maskCel=v=>{v=dig(v).slice(0,11);if(v.length<=2)return v.length?'('+v:'';if(v.length<=6)return '('+v.slice(0,2)+') '+v.slice(2);if(v.length<=10)return '('+v.slice(0,2)+') '+v.slice(2,6)+'-'+v.slice(6);return '('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7)};
 const cpfOk=c=>{c=dig(c);if(c.length!==11||/^(\d)\1+$/.test(c))return false;for(const t of [9,10]){let s=0;for(let i=0;i<t;i++)s+=+c[i]*(t+1-i);if((s*10)%11%10!==+c[t])return false}return true};
 $('cpf').addEventListener('input',e=>{e.target.value=maskCPF(e.target.value)});
 $('cel').addEventListener('input',e=>{e.target.value=maskCel(e.target.value)});
+let stream=null,active=null;
+const shots={};
+const guides={
+ oval:'<ellipse cx="150" cy="175" rx="92" ry="122"',
+ card:'<rect x="62" y="40" width="176" height="280" rx="14"'
+};
+document.querySelectorAll('.slot').forEach(el=>{
+  const k=el.dataset.slot,g=guides[el.dataset.shape];
+  el.innerHTML='<div class="cam"><video playsinline muted hidden></video><img alt="" hidden><div class="ok" hidden>✓ Foto tirada com sucesso</div><div class="ph">Toque em “Abrir câmera”</div>'+
+   '<svg viewBox="0 0 300 400" hidden><defs><mask id="m-'+k+'"><rect width="300" height="400" fill="#fff"/>'+g+' fill="#000"/></mask></defs><rect width="300" height="400" fill="rgba(0,0,0,.45)" mask="url(#m-'+k+')"/>'+g+' fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><text x="150" y="380" fill="#fff" font-size="16" font-weight="700" text-anchor="middle" font-family="sans-serif">'+el.dataset.label+'</text></svg></div>'+
+   '<p class="st" hidden></p><div class="btns"><button type="button" class="b" data-a="open">Abrir câmera</button><button type="button" class="b shot" data-a="shot" hidden>Tirar foto</button><button type="button" class="b sec" data-a="flip" hidden>Trocar câmera</button><button type="button" class="b sec" data-a="redo" hidden>Tirar outra foto</button></div>';
+  el.facing=el.dataset.facing;
+  el.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+    if(a==='open'||a==='redo')q(el,'.st').hidden=true;
+    if(a==='open')openCam(el);
+    if(a==='redo'){delete shots[k];openCam(el)}
+    if(a==='flip'){el.facing=el.facing==='user'?'environment':'user';openCam(el)}
+    if(a==='shot')take(el)});
+});
+const q=(el,s)=>el.querySelector(s);
+const vis=(el,map)=>{for(const s in map)q(el,s).hidden=!map[s]};
+const btn=(el,a)=>'[data-a='+a+']';
+function idle(el){
+  if(!el)return;
+  const has=!!shots[el.dataset.slot];
+  vis(el,{video:false,svg:false,img:has,'.ok':has,'.ph':!has,[btn(el,'open')]:!has,[btn(el,'redo')]:has,[btn(el,'shot')]:false,[btn(el,'flip')]:false});
+}
+const stop=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const p=active;active=null;idle(p)};
 
-const show=(ids,on)=>ids.forEach(i=>$(i).hidden=!on);
-const stop=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}};
-
-async function openCam(){
-  stop();
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('ph').textContent='Este navegador não abre a câmera. Abra o link no Chrome ou no Safari.';return}
-  $('ph').textContent='Abrindo câmera…';$('ph').hidden=false;
+async function openCam(el){
+  stop();active=el;
+  const ph=q(el,'.ph');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ph.textContent='Este navegador não abre a câmera. Abra o link no Chrome ou no Safari.';return}
+  ph.textContent='Abrindo câmera…';vis(el,{'.ph':true,img:false,'.ok':false});
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:1280}},audio:false});
-    const v=$('vid');v.srcObject=stream;v.style.transform=facing==='user'?'scaleX(-1)':'none';await v.play();
-    show(['vid','guide','shot','flip'],true);show(['pic','ph','open','redo'],false);
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:el.facing,width:{ideal:1920},height:{ideal:1920}},audio:false});
+    const v=q(el,'video');v.srcObject=stream;v.style.transform=el.facing==='user'?'scaleX(-1)':'none';await v.play();
+    vis(el,{video:true,svg:true,'.ph':false,[btn(el,'shot')]:true,[btn(el,'flip')]:true,[btn(el,'open')]:false,[btn(el,'redo')]:false});
   }catch(err){
-    $('ph').textContent='Não foi possível abrir a câmera. Toque em “Abrir câmera” e permita o acesso quando o celular pedir.';
-    show(['ph','open'],true);
+    active=null;ph.textContent='Não foi possível abrir a câmera. Toque em “Abrir câmera” e permita o acesso quando o celular pedir.';
+    vis(el,{'.ph':true,[btn(el,'open')]:true});
   }
 }
 
-function take(){
-  const v=$('vid');const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;
-  const tw=600,th=800,r=tw/th;let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
+function take(el){
+  const v=q(el,'video');const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;
+  const tw=+el.dataset.w,th=+el.dataset.h,r=tw/th;let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
   const sx=(vw-sw)/2,sy=(vh-sh)/2;
   const c=document.createElement('canvas');c.width=tw;c.height=th;const x=c.getContext('2d');
-  if(facing==='user'){x.translate(tw,0);x.scale(-1,1)}
+  if(el.facing==='user'){x.translate(tw,0);x.scale(-1,1)}
   x.drawImage(v,sx,sy,sw,sh,0,0,tw,th);
   c.toBlob(b=>{
-    blob=b;$('pic').src=URL.createObjectURL(b);
-    stop();show(['pic','redo'],true);show(['vid','guide','shot','flip'],false);clearErr('w-foto');
+    const k=el.dataset.slot;shots[k]=b;q(el,'img').src=URL.createObjectURL(b);
+    stop();idle(el);clearErr('w-'+k);
+    try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}
+    const st=q(el,'.st');st.textContent=(k==='foto'?'Foto do rosto':'Foto do crachá')+' salva. Se ficou boa, siga em frente. Se não, toque em “Tirar outra foto”.';st.hidden=false;
   },'image/jpeg',0.9);
 }
-
-$('open').addEventListener('click',openCam);
-$('redo').addEventListener('click',()=>{blob=null;openCam()});
-$('shot').addEventListener('click',take);
-$('flip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';openCam()});
 
 const setErr=(w,m)=>{const el=$(w);el.classList.add('bad');let p=el.querySelector(':scope>.msg');if(!p){p=document.createElement('div');p.className='msg';el.appendChild(p)}p.textContent=m};
 const clearErr=w=>{const el=$(w);el.classList.remove('bad');const p=el.querySelector(':scope>.msg');if(p)p.remove()};
 
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
-  const W=['w-nome','w-cpf','w-cel','w-funcao','w-setor','w-predio','w-foto'];W.forEach(clearErr);
+  const W=['w-nome','w-cpf','w-cel','w-funcao','w-setor','w-predio','w-foto','w-cracha'];W.forEach(clearErr);
   const pr=document.querySelector('input[name=predio]:checked');
   const d={nome:$('nome').value.trim(),cpf:$('cpf').value,cel:$('cel').value,funcao:$('funcao').value.trim(),setor:$('setor').value.trim(),predio:pr?pr.value:''};
   const errs=[];
@@ -172,17 +198,20 @@ $('f').addEventListener('submit',async e=>{
   if(!d.funcao)errs.push(['w-funcao','Informe sua função.']);
   if(!d.setor)errs.push(['w-setor','Informe seu setor.']);
   if(!d.predio)errs.push(['w-predio','Escolha o prédio onde você trabalha.']);
-  if(!blob)errs.push(['w-foto','Tire a foto do rosto com fundo branco.']);
+  if(!shots.foto)errs.push(['w-foto','Tire a foto do rosto com fundo branco.']);
+  if(!shots.cracha)errs.push(['w-cracha','Tire a foto do crachá.']);
   if(errs.length){errs.forEach(([w,m])=>setErr(w,m));$(errs[0][0]).scrollIntoView({behavior:'smooth',block:'center'});return}
 
   const txt='*Cadastro de acesso*\n\n*Nome:* '+d.nome+'\n*CPF:* '+d.cpf+'\n*Celular:* '+d.cel+'\n*Função:* '+d.funcao+'\n*Setor:* '+d.setor+'\n*Prédio:* '+d.predio;
-  const nomeArq='foto-'+d.nome.normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/\s+/g,'-').toLowerCase()+'.jpg';
-  const file=new File([blob],nomeArq,{type:'image/jpeg'});
+  const base=d.nome.normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/\s+/g,'-').toLowerCase();
+  const f1=new File([shots.foto],'rosto-'+base+'.jpg',{type:'image/jpeg'});
+  const f2=new File([shots.cracha],'cracha-'+base+'.jpg',{type:'image/jpeg'});
   $('wa').href='https://wa.me/'+NUM+'?text='+encodeURIComponent(txt);
-  $('dl').href=$('pic').src;$('dl').download=nomeArq;
+  $('dl1').href=URL.createObjectURL(f1);$('dl1').download=f1.name;
+  $('dl2').href=URL.createObjectURL(f2);$('dl2').download=f2.name;
   $('done').hidden=false;
   try{
-    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});return}
+    if(navigator.canShare&&navigator.canShare({files:[f1,f2]})){await navigator.share({files:[f1,f2],text:txt});return}
   }catch(_){}
   $('done').scrollIntoView({behavior:'smooth',block:'center'});
 });
