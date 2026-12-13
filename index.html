@@ -48,6 +48,9 @@ input:focus{outline:3px solid color-mix(in srgb,var(--em) 40%,transparent);borde
 .photo+.photo{margin-top:0}
 .ok{position:absolute;left:10px;right:10px;bottom:10px;background:#00a86b;color:#fff;font-weight:800;text-align:center;padding:10px;border-radius:10px}
 .st{margin:0;text-align:center;font-weight:600;color:#00704a}
+.numbox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px}
+.nl{font-size:14px;color:var(--mut)}
+.nn{font-size:22px;font-weight:800;white-space:nowrap}
 .alt{font-size:14px;color:var(--mut)}
 @media(max-width:560px){.row{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -102,6 +105,11 @@ input:focus{outline:3px solid color-mix(in srgb,var(--em) 40%,transparent);borde
     <div class="slot" data-slot="cracha" data-facing="environment" data-w="900" data-h="1200" data-label="Crachá inteiro dentro da moldura" data-shape="card" data-btn="Tirar foto do seu crachá"></div>
   </section>
 
+  <div class="numbox">
+    <div><div class="nl">WhatsApp para enviar o cadastro</div><div class="nn" id="numTxt">(17) 99113-2404</div></div>
+    <button type="button" class="b" id="copy">Copiar</button>
+  </div>
+
   <button class="send" type="submit">Enviar pelo WhatsApp</button>
   <div class="done" id="done" hidden>
     <h2>Quase lá</h2>
@@ -124,6 +132,12 @@ const maskCel=v=>{v=dig(v).slice(0,11);if(v.length<=2)return v.length?'('+v:'';i
 const cpfOk=c=>{c=dig(c);if(c.length!==11||/^(\d)\1+$/.test(c))return false;for(const t of [9,10]){let s=0;for(let i=0;i<t;i++)s+=+c[i]*(t+1-i);if((s*10)%11%10!==+c[t])return false}return true};
 $('cpf').addEventListener('input',e=>{e.target.value=maskCPF(e.target.value)});
 $('cel').addEventListener('input',e=>{e.target.value=maskCel(e.target.value)});
+$('copy').addEventListener('click',async()=>{
+  const t='17991132404',bt=$('copy');let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(_){
+    try{const i=document.createElement('textarea');i.value=t;i.style.position='fixed';i.style.opacity='0';document.body.appendChild(i);i.select();ok=document.execCommand('copy');i.remove()}catch(__){}}
+  bt.textContent=ok?'Copiado ✓':'Não copiou';setTimeout(()=>{bt.textContent='Copiar'},2000);
+});
 let stream=null,active=null;
 const shots={};
 const guides={
