@@ -88,7 +88,7 @@ input:focus{outline:3px solid color-mix(in srgb,var(--em) 40%,transparent);borde
       <li>Sem boné, óculos escuros ou máscara</li>
       <li>Lugar bem iluminado, sem sombra no rosto</li>
     </ul>
-    <div class="slot" data-slot="foto" data-facing="user" data-w="600" data-h="800" data-label="Rosto dentro da moldura" data-shape="oval"></div>
+    <div class="slot" data-slot="foto" data-facing="user" data-w="600" data-h="800" data-label="Rosto dentro da moldura" data-shape="oval" data-btn="Tirar foto do rosto"></div>
   </section>
 
   <section class="photo" id="w-cracha">
@@ -99,7 +99,7 @@ input:focus{outline:3px solid color-mix(in srgb,var(--em) 40%,transparent);borde
       <li>Sem reflexo de luz em cima do nome e da foto</li>
       <li>Confira se dá para ler o nome antes de enviar</li>
     </ul>
-    <div class="slot" data-slot="cracha" data-facing="environment" data-w="900" data-h="1200" data-label="Crachá inteiro dentro da moldura" data-shape="card"></div>
+    <div class="slot" data-slot="cracha" data-facing="environment" data-w="900" data-h="1200" data-label="Crachá inteiro dentro da moldura" data-shape="card" data-btn="Tirar foto do seu crachá"></div>
   </section>
 
   <button class="send" type="submit">Enviar pelo WhatsApp</button>
@@ -132,9 +132,9 @@ const guides={
 };
 document.querySelectorAll('.slot').forEach(el=>{
   const k=el.dataset.slot,g=guides[el.dataset.shape];
-  el.innerHTML='<div class="cam"><video playsinline muted hidden></video><img alt="" hidden><div class="ok" hidden>✓ Foto tirada com sucesso</div><div class="ph">Toque em “Abrir câmera”</div>'+
+  el.innerHTML='<div class="cam"><video playsinline muted hidden></video><img alt="" hidden><div class="ok" hidden>✓ Foto tirada com sucesso</div><div class="ph">Toque em “'+el.dataset.btn+'”</div>'+
    '<svg viewBox="0 0 300 400" hidden><defs><mask id="m-'+k+'"><rect width="300" height="400" fill="#fff"/>'+g+' fill="#000"/></mask></defs><rect width="300" height="400" fill="rgba(0,0,0,.45)" mask="url(#m-'+k+')"/>'+g+' fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><text x="150" y="380" fill="#fff" font-size="16" font-weight="700" text-anchor="middle" font-family="sans-serif">'+el.dataset.label+'</text></svg></div>'+
-   '<p class="st" hidden></p><div class="btns"><button type="button" class="b" data-a="open">Abrir câmera</button><button type="button" class="b shot" data-a="shot" hidden>Tirar foto</button><button type="button" class="b sec" data-a="flip" hidden>Trocar câmera</button><button type="button" class="b sec" data-a="redo" hidden>Tirar outra foto</button></div>';
+   '<p class="st" hidden></p><div class="btns"><button type="button" class="b" data-a="open">'+el.dataset.btn+'</button><button type="button" class="b shot" data-a="shot" hidden>Tirar foto</button><button type="button" class="b sec" data-a="flip" hidden>Trocar câmera</button><button type="button" class="b sec" data-a="redo" hidden>Tirar outra foto</button></div>';
   el.facing=el.dataset.facing;
   el.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
     if(a==='open'||a==='redo')q(el,'.st').hidden=true;
@@ -163,7 +163,7 @@ async function openCam(el){
     const v=q(el,'video');v.srcObject=stream;v.style.transform=el.facing==='user'?'scaleX(-1)':'none';await v.play();
     vis(el,{video:true,svg:true,'.ph':false,[btn(el,'shot')]:true,[btn(el,'flip')]:true,[btn(el,'open')]:false,[btn(el,'redo')]:false});
   }catch(err){
-    active=null;ph.textContent='Não foi possível abrir a câmera. Toque em “Abrir câmera” e permita o acesso quando o celular pedir.';
+    active=null;ph.textContent='Não foi possível abrir a câmera. Toque no botão de novo e permita o acesso quando o celular pedir.';
     vis(el,{'.ph':true,[btn(el,'open')]:true});
   }
 }
