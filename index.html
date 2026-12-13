@@ -72,10 +72,10 @@ input:focus{outline:3px solid color-mix(in srgb,var(--em) 40%,transparent);borde
       <input type="tel" id="cel" inputmode="numeric" autocomplete="tel" placeholder="(00) 00000-0000" maxlength="15"></div>
   </div>
   <div class="row">
-    <div id="w-funcao"><label for="funcao">Função <span class="req">*</span></label>
-      <input type="text" id="funcao" placeholder="Ex.: Enfermeira, Técnico de TI"></div>
     <div id="w-setor"><label for="setor">Setor <span class="req">*</span></label>
       <input type="text" id="setor" placeholder="Ex.: UTI, Recepção"></div>
+    <div id="w-funcao"><label for="funcao">Função <span class="req">*</span></label>
+      <input type="text" id="funcao" placeholder="Ex.: Enfermeira, Técnico de TI"></div>
   </div>
   <div id="w-predio"><label>Em qual prédio você trabalha? <span class="req">*</span></label>
     <div class="bld">
@@ -202,21 +202,21 @@ const clearErr=w=>{const el=$(w);el.classList.remove('bad');const p=el.querySele
 
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
-  const W=['w-nome','w-cpf','w-cel','w-funcao','w-setor','w-predio','w-foto','w-cracha'];W.forEach(clearErr);
+  const W=['w-nome','w-cpf','w-cel','w-setor','w-funcao','w-predio','w-foto','w-cracha'];W.forEach(clearErr);
   const pr=document.querySelector('input[name=predio]:checked');
   const d={nome:$('nome').value.trim(),cpf:$('cpf').value,cel:$('cel').value,funcao:$('funcao').value.trim(),setor:$('setor').value.trim(),predio:pr?pr.value:''};
   const errs=[];
   if(d.nome.split(/\s+/).length<2)errs.push(['w-nome','Escreva o nome completo.']);
   if(!cpfOk(d.cpf))errs.push(['w-cpf','CPF inválido. Confira os números.']);
   if(dig(d.cel).length<10)errs.push(['w-cel','Informe o celular com DDD.']);
-  if(!d.funcao)errs.push(['w-funcao','Informe sua função.']);
   if(!d.setor)errs.push(['w-setor','Informe seu setor.']);
+  if(!d.funcao)errs.push(['w-funcao','Informe sua função.']);
   if(!d.predio)errs.push(['w-predio','Escolha o prédio onde você trabalha.']);
   if(!shots.foto)errs.push(['w-foto','Tire a foto do rosto com fundo branco.']);
   if(!shots.cracha)errs.push(['w-cracha','Tire a foto do crachá.']);
   if(errs.length){errs.forEach(([w,m])=>setErr(w,m));$(errs[0][0]).scrollIntoView({behavior:'smooth',block:'center'});return}
 
-  const txt='*Cadastro de acesso*\n\n*Nome:* '+d.nome+'\n*CPF:* '+d.cpf+'\n*Celular:* '+d.cel+'\n*Função:* '+d.funcao+'\n*Setor:* '+d.setor+'\n*Prédio:* '+d.predio;
+  const txt='*Cadastro de acesso*\n\n*Nome:* '+d.nome+'\n*CPF:* '+d.cpf+'\n*Celular:* '+d.cel+'\n*Setor:* '+d.setor+'\n*Função:* '+d.funcao+'\n*Prédio:* '+d.predio;
   const base=d.nome.normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/\s+/g,'-').toLowerCase();
   const f1=new File([shots.foto],'rosto-'+base+'.jpg',{type:'image/jpeg'});
   const f2=new File([shots.cracha],'cracha-'+base+'.jpg',{type:'image/jpeg'});
