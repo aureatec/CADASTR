@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block classe_main %}centro{% endblock %}
+{% block conteudo %}
+<div class="cartao">
+  <h1>Entrar</h1>
+  <p class="suave">Sistema de condomínios</p>
+  <form method="post" class="grade">
+    <div class="c12"><label for="login">Login</label><input type="text" id="login" name="login" required autofocus autocomplete="username"></div>
+    <div class="c12"><label for="senha">Senha</label><input type="password" id="senha" name="senha" required autocomplete="current-password"></div>
+    <div class="c12"><button>Entrar</button></div>
+  </form>
+</div>
+{% endblock %}

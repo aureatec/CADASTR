@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}{{ c.nome }}{% endblock %}
+{% block conteudo %}
+{% set comercial = c.tipo == 'comercial' %}
+<div class="cabeca">
+  <div><h1>{{ c.nome }}</h1>
+    <p class="suave"><span class="etq">{{ TIPOS_CONDOMINIO[c.tipo] }}</span> {{ [c.endereco, c.cidade ~ ('/' ~ c.uf if c.uf else '')]|select|join(', ') }}</p></div>
+  <div class="acoes">
+    <a class="btn sec" href="/condominios/{{ c.id }}/editar">Editar dados</a>
+    <a class="btn sec" href="/pessoas?condominio={{ c.id }}">Pessoas</a>
+    {% if u.perfil in PODE.ver_equipamentos %}<a class="btn sec" href="/equipamentos?condominio={{ c.id }}">Equipamentos</a>{% endif %}
+  </div>
+</div>
+
+<h2 id="unidades">{{ 'Salas' if comercial else 'Unidades' }} ({{ c.unidades|length }})</h2>
+<div class="cartao">
+  <form method="post" action="/condominios/{{ c.id }}/unidades" class="grade">
+    <div class="c3"><label for="bloco">{{ 'Andar / bloco' if comercial else 'Bloco / torre' }}</label><input type="text" id="bloco" name="bloco" placeholder="Ex.: A"></div>
+    <div class="c4"><label class="obr" for="numeros">Números</label><input type="text" id="numeros" name="numeros" placeholder="Ex.: 101-104, 201-204" required>
+      <div class="dica">Use traço para uma sequência e vírgula para separar.</div></div>
+    <div class="c2"><label for="tipo_un">Tipo</label><select id="tipo_un" name="tipo">
+      {% for k, v in TIPOS_UNIDADE.items() %}<option value="{{ k }}" {{ 'selected' if (comercial and k == 'sala') or (not comercial and k == 'apartamento') }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="c2"><label for="vagas">Vagas</label><input type="number" id="vagas" name="vagas" min="0" value="1"></div>
+    {% if comercial %}<div class="c12"><label for="empresa">Empresa (opcional)</label><input type="text" id="empresa" name="empresa"></div>{% endif %}
+    <div class="c12"><button>Adicionar</button></div>
+  </form>
+</div>
+
+{% if c.unidades %}
+<div class="tabela-rolagem" style="margin-top:16px">
+<table>
+  <tr><th>{{ 'Andar / bloco' if comercial else 'Bloco' }}</th><th>Número</th><th>Tipo</th>{% if comercial %}<th>Empresa</th>{% endif %}<th>Vagas</th><th>Pessoas</th><th></th></tr>
+  {% for un in c.unidades %}
+  <tr>
+    <td>{{ un.bloco or '—' }}</td><td><b>{{ un.numero }}</b></td><td>{{ TIPOS_UNIDADE.get(un.tipo, un.tipo) }}</td>
+    {% if comercial %}<td>{{ un.empresa }}</td>{% endif %}
+    <td>{{ un.vagas }}</td>
+    <td>{{ moradores.get(un.id, 0) }}</td>
+    <td><div class="acoes" style="flex-wrap:nowrap">
+      <a class="btn sec peq" href="/pessoas/nova?condominio={{ c.id }}&unidade={{ un.id }}">+ Pessoa</a>
+      {% if not moradores.get(un.id) %}<form class="inline" method="post" action="/unidades/{{ un.id }}/excluir" data-confirmar="Excluir a unidade {{ un.rotulo }}?"><button class="perigo peq">Excluir</button></form>{% endif %}
+    </div></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endif %}
+{% endblock %}

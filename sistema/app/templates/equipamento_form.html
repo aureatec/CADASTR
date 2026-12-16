@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}{{ e.nome if e else 'Novo equipamento' }}{% endblock %}
+{% block conteudo %}
+{% set pode = u.perfil in PODE.editar_equipamentos %}
+<div class="cabeca">
+  <div><h1>{{ e.nome if e else 'Novo equipamento' }}</h1><p class="suave">{{ c.nome }}</p></div>
+  <a class="btn sec" href="/equipamentos?condominio={{ c.id }}">Voltar à lista</a>
+</div>
+<div class="cartao">
+<form method="post" action="/equipamentos/salvar" class="grade" id="form-equipamento">
+  <fieldset {{ '' if pode else 'disabled' }} style="display:contents">
+  {% if e %}<input type="hidden" name="id" value="{{ e.id }}">{% endif %}
+  <input type="hidden" name="condominio_id" value="{{ c.id }}">
+  <div class="c6"><label class="obr" for="nome">Nome</label><input type="text" id="nome" name="nome" value="{{ e.nome if e }}" placeholder="Ex.: Facial portão social" required autofocus></div>
+  <div class="c6"><label class="obr" for="tipo">Tipo</label><select id="tipo" name="tipo" data-portas='{{ PORTA_PADRAO|tojson }}'>
+    {% for k, t in TIPOS_EQUIPAMENTO.items() %}<option value="{{ k }}" {{ 'selected' if e and e.tipo == k }}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="c4"><label for="fabricante">Fabricante</label><input type="text" id="fabricante" name="fabricante" list="lista-fabricantes" value="{{ e.fabricante if e }}">
+    <datalist id="lista-fabricantes">{% for f in FABRICANTES %}<option value="{{ f }}">{% endfor %}</datalist></div>
+  <div class="c4"><label for="modelo">Modelo</label><input type="text" id="modelo" name="modelo" value="{{ e.modelo if e }}" placeholder="Ex.: DS-K1T671M"></div>
+  <div class="c4"><label for="numero_serie">Número de série</label><input type="text" id="numero_serie" name="numero_serie" value="{{ e.numero_serie if e }}"></div>
+  <div class="c6"><label for="local">Local</label><input type="text" id="local" name="local" value="{{ e.local if e }}" placeholder="Ex.: Portão de veículos, bloco A"></div>
+  <div class="c6"><label for="sentido">Sentido</label><select id="sentido" name="sentido">
+    {% for k, t in SENTIDOS.items() %}<option value="{{ k }}" {{ 'selected' if e and e.sentido == k }}>{{ t }}</option>{% endfor %}</select></div>
+
+  <div class="secao">Acesso pela rede</div>
+  <div class="c6"><label for="ip">IP ou endereço</label><input type="text" id="ip" name="ip" value="{{ e.ip if e }}" placeholder="Ex.: 192.168.0.50"></div>
+  <div class="c2"><label for="porta">Porta</label><input type="number" id="porta" name="porta" min="1" max="65535" value="{{ e.porta if e and e.porta }}"></div>
+  <div class="c4"><label for="usuario">Usuário do equipamento</label><input type="text" id="usuario" name="usuario" value="{{ e.usuario if e }}" autocomplete="off"></div>
+  <div class="c6"><label for="senha">Senha do equipamento</label><input type="password" id="senha" name="senha" autocomplete="new-password" placeholder="{{ 'Senha guardada. Em branco = manter.' if e and e.senha else '' }}"></div>
+  <div class="c12"><label for="observacoes">Observações</label><textarea id="observacoes" name="observacoes">{{ e.observacoes if e }}</textarea></div>
+  {% if e %}<div class="c4"><label for="ativo">Situação</label><select id="ativo" name="ativo"><option value="1">Ativo</option><option value="0" {{ 'selected' if not e.ativo }}>Inativo</option></select></div>{% endif %}
+  {% if pode %}<div class="c12 acoes"><button>Salvar</button><a class="btn sec" href="/equipamentos?condominio={{ c.id }}">Cancelar</a></div>{% endif %}
+  </fieldset>
+</form>
+{% if e and pode %}
+<form method="post" action="/equipamentos/{{ e.id }}/excluir" data-confirmar="Excluir o equipamento {{ e.nome }}?" style="margin-top:16px"><button class="perigo">Excluir equipamento</button></form>
+{% endif %}
+</div>
+{% endblock %}

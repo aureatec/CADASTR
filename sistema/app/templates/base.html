@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Sistema de condomínios{% endblock %}</title>
+<link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+{% if u %}
+<header class="topo"><div class="dentro">
+  <span class="nome">Condomínios</span>
+  <nav>
+    {% set caminho = request.url.path %}
+    {% if u.perfil in PODE.editar_condominio %}<a href="/condominios" class="{{ 'ativo' if caminho.startswith('/condominios') }}">Condomínios</a>{% endif %}
+    <a href="/pessoas" class="{{ 'ativo' if caminho.startswith('/pessoas') }}">Pessoas</a>
+    {% if u.perfil in PODE.ver_equipamentos %}<a href="/equipamentos" class="{{ 'ativo' if caminho.startswith('/equipamentos') }}">Equipamentos</a>{% endif %}
+    {% if u.perfil in PODE.usuarios %}<a href="/usuarios" class="{{ 'ativo' if caminho.startswith('/usuarios') }}">Usuários</a>{% endif %}
+  </nav>
+  <span class="quem">{{ u.nome }} · {{ PERFIS[u.perfil] }}<a href="/sair">Sair</a></span>
+</div></header>
+{% endif %}
+<main class="{% block classe_main %}{% endblock %}">
+  {% for tipo, texto in avisos %}<div class="aviso {{ tipo }}">{{ texto }}</div>{% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

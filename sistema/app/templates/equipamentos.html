@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Equipamentos · {{ c.nome }}{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <div><h1>Equipamentos</h1><p class="suave">{{ c.nome }} · {{ lista|length }} cadastrado(s)</p></div>
+  {% if u.perfil in PODE.editar_equipamentos %}<a class="btn" href="/equipamentos/novo?condominio={{ c.id }}">Novo equipamento</a>{% endif %}
+</div>
+<form class="filtros" method="get">
+  <select name="condominio" data-enviar>
+    {% for x in condominios %}<option value="{{ x.id }}" {{ 'selected' if x.id == c.id }}>{{ x.nome }}</option>{% endfor %}
+  </select>
+</form>
+{% if lista %}
+<div class="tabela-rolagem">
+<table>
+  <tr><th>Nome</th><th>Tipo</th><th>Fabricante / modelo</th><th>Local</th><th>Sentido</th><th>Endereço</th><th>Último teste</th><th></th></tr>
+  {% for e in lista %}
+  <tr class="{{ '' if e.ativo else 'inativo' }}">
+    <td><a href="/equipamentos/{{ e.id }}"><b>{{ e.nome }}</b></a>{% if not e.ativo %} <span class="etq cinza">Inativo</span>{% endif %}</td>
+    <td><span class="etq">{{ TIPOS_EQUIPAMENTO.get(e.tipo, e.tipo) }}</span></td>
+    <td>{{ e.fabricante }} {{ e.modelo }}</td>
+    <td>{{ e.local or '—' }}</td>
+    <td>{{ SENTIDOS.get(e.sentido, '') }}</td>
+    <td class="pequeno">{{ e.ip or '—' }}{{ ':' ~ e.porta if e.porta }}</td>
+    <td class="pequeno">{% if e.ultimo_teste_em %}<span class="etq {{ 'ok' if e.ultimo_teste_ok else 'erro' }}">{{ 'Respondeu' if e.ultimo_teste_ok else 'Sem resposta' }}</span><div class="suave">{{ e.ultimo_teste_em.strftime('%d/%m %H:%M') }}</div>{% else %}—{% endif %}</td>
+    <td><div class="acoes" style="flex-wrap:nowrap">
+      <form class="inline" method="post" action="/equipamentos/{{ e.id }}/testar"><button class="sec peq">Testar</button></form>
+      <a class="btn sec peq" href="/equipamentos/{{ e.id }}">{{ 'Editar' if u.perfil in PODE.editar_equipamentos else 'Ver' }}</a>
+    </div></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+<p class="pequeno suave" style="margin-top:10px">O teste confere se o endereço e a porta respondem na rede. Só funciona quando o sistema roda na mesma rede do equipamento (ou pelo agente local, numa próxima fase).</p>
+{% else %}
+<div class="cartao vazio">Nenhum equipamento neste condomínio.</div>
+{% endif %}
+{% endblock %}

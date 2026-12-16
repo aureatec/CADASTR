@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}{{ c.nome if c else 'Novo condomínio' }}{% endblock %}
+{% block conteudo %}
+<div class="cabeca"><div><h1>{{ 'Editar ' ~ c.nome if c else 'Novo condomínio' }}</h1></div></div>
+<div class="cartao">
+<form method="post" action="/condominios/salvar" class="grade">
+  {% if c %}<input type="hidden" name="id" value="{{ c.id }}">{% endif %}
+  <div class="c8"><label class="obr" for="nome">Nome do condomínio</label><input type="text" id="nome" name="nome" value="{{ c.nome if c }}" required autofocus></div>
+  <div class="c4"><label class="obr" for="tipo">Tipo</label><select id="tipo" name="tipo">
+    {% for k, v in TIPOS_CONDOMINIO.items() %}<option value="{{ k }}" {{ 'selected' if c and c.tipo == k }}>{{ v }}</option>{% endfor %}</select>
+    <div class="dica">Comercial usa salas e ocupantes no lugar de apartamentos e moradores.</div></div>
+  <div class="c4"><label for="cnpj">CNPJ</label><input type="text" id="cnpj" name="cnpj" inputmode="numeric" value="{{ c.cnpj if c }}" data-mascara="cnpj"></div>
+  <div class="c4"><label for="telefone">Telefone da portaria</label><input type="tel" id="telefone" name="telefone" value="{{ c.telefone if c }}" data-mascara="telefone"></div>
+  <div class="c12"><label for="endereco">Endereço</label><input type="text" id="endereco" name="endereco" value="{{ c.endereco if c }}"></div>
+  <div class="c8"><label for="cidade">Cidade</label><input type="text" id="cidade" name="cidade" value="{{ c.cidade if c }}"></div>
+  <div class="c4"><label for="uf">UF</label><input type="text" id="uf" name="uf" maxlength="2" value="{{ c.uf if c }}"></div>
+  <div class="c12"><label for="observacoes">Observações</label><textarea id="observacoes" name="observacoes">{{ c.observacoes if c }}</textarea></div>
+  {% if c %}<div class="c4"><label for="ativo">Situação</label><select id="ativo" name="ativo"><option value="1">Ativo</option><option value="0" {{ 'selected' if not c.ativo }}>Inativo</option></select></div>{% endif %}
+  <div class="c12 acoes"><button>Salvar</button><a class="btn sec" href="{{ '/condominios/%d' % c.id if c else '/condominios' }}">Cancelar</a></div>
+</form>
+</div>
+{% endblock %}

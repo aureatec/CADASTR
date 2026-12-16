@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p.nome if p else 'Nova pessoa' }}{% endblock %}
+{% macro v(campo) -%}
+{%- if r and campo in r -%}{{ r[campo] }}{%- elif p and p[campo] is not none -%}{{ p[campo] }}{%- endif -%}
+{%- endmacro %}
+{% block conteudo %}
+{% set comercial = c.tipo == 'comercial' %}
+{% set tipo_atual = (r.tipo if r and r.tipo else tipo) or '' %}
+{% set unidade_atual = (r.unidade_id if r and r.unidade_id else (p.unidade_id if p else request.query_params.get('unidade', ''))) %}
+<div class="cabeca">
+  <div><h1>{{ p.nome if p else 'Nova pessoa' }}</h1><p class="suave">{{ c.nome }}{% if p %} · cadastrado em {{ p.criado_em.strftime('%d/%m/%Y') }}{% endif %}</p></div>
+  <a class="btn sec" href="/pessoas?condominio={{ c.id }}">Voltar à lista</a>
+</div>
+<div class="cartao">
+<form method="post" action="/pessoas/salvar" enctype="multipart/form-data" class="grade" id="form-pessoa" data-condominio="{{ c.id }}">
+  {% if p %}<input type="hidden" name="id" value="{{ p.id }}">{% endif %}
+  <input type="hidden" name="condominio_id" value="{{ c.id }}">
+
+  <div class="c4"><label class="obr" for="cpf">CPF</label>
+    <input type="text" id="cpf" name="cpf" inputmode="numeric" maxlength="14" value="{{ formatar_cpf(v('cpf')) }}" data-mascara="cpf" required {{ '' if p else 'autofocus' }}>
+    <div class="dica" id="cpf-dica">Comece pelo CPF. Se a pessoa já estiver no sistema, os dados são preenchidos.</div></div>
+  <div class="c4"><label class="obr" for="tipo">Tipo</label><select id="tipo" name="tipo" required>
+    <option value="">Escolha…</option>
+    {% for k, t in TIPOS_PESSOA.items() %}{% if not (comercial and k in ('morador', 'inquilino')) and not (not comercial and k == 'ocupante') %}
+    <option value="{{ k }}" {{ 'selected' if tipo_atual == k }}>{{ t }}</option>{% endif %}{% endfor %}
+  </select></div>
+  <div class="c4"><label for="unidade_id" id="unidade-rotulo">{{ 'Sala' if comercial else 'Unidade' }}</label><select id="unidade_id" name="unidade_id">
+    <option value="">— Nenhuma —</option>
+    {% for un in c.unidades %}<option value="{{ un.id }}" {{ 'selected' if unidade_atual|string == un.id|string }}>{{ un.rotulo }}{{ ' · ' ~ un.empresa if un.empresa }}</option>{% endfor %}
+  </select>{% if not c.unidades %}<div class="dica erro">Nenhuma unidade cadastrada neste condomínio.</div>{% endif %}</div>
+
+  <div class="c8"><label class="obr" for="nome">Nome completo</label><input type="text" id="nome" name="nome" value="{{ v('nome') }}" required></div>
+  <div class="c4"><label for="nascimento">Data de nascimento</label><input type="date" id="nascimento" name="nascimento" value="{{ v('nascimento') }}"></div>
+  <div class="c4"><label for="telefone">Telefone / WhatsApp</label><input type="tel" id="telefone" name="telefone" value="{{ v('telefone') }}" data-mascara="telefone"></div>
+  <div class="c8"><label for="email">E-mail</label><input type="email" id="email" name="email" value="{{ v('email') }}"></div>
+
+  <div class="c6" data-so-para="funcionario prestador"><label for="empresa">Empresa</label><input type="text" id="empresa" name="empresa" value="{{ v('empresa') }}"></div>
+  <div class="c6" data-so-para="funcionario prestador"><label for="funcao">Função</label><input type="text" id="funcao" name="funcao" value="{{ v('funcao') }}" placeholder="Ex.: porteiro, eletricista"></div>
+
+  <div class="c4"><label for="valido_de">Acesso a partir de</label><input type="date" id="valido_de" name="valido_de" value="{{ v('valido_de') }}"></div>
+  <div class="c4"><label for="valido_ate" id="validade-rotulo">Acesso até</label><input type="date" id="valido_ate" name="valido_ate" value="{{ v('valido_ate') }}">
+    <div class="dica">Em branco = sem data de fim. Obrigatório para visitante.</div></div>
+  {% if p %}<div class="c4"><label for="ativo">Situação</label><select id="ativo" name="ativo"><option value="1">Ativo</option><option value="0" {{ 'selected' if not p.ativo }}>Inativo</option></select></div>{% endif %}
+
+  <div class="secao">Fotos</div>
+  <div class="c12 fotos">
+    <div class="foto-caixa">
+      <label class="obr">Foto do rosto</label>
+      <div class="foto-previa" id="previa-rosto" {% if p and p.foto_rosto %}style="background-image:url('/fotos/{{ p.foto_rosto }}')"{% endif %}>{{ '' if p and p.foto_rosto else 'Sem foto' }}</div>
+      <input type="file" name="foto_rosto" accept="image/*" capture="user" data-previa="previa-rosto">
+      <div class="acoes"><button type="button" class="sec peq" data-camera="previa-rosto">Usar a câmera</button></div>
+      <div class="dica">Rosto de frente, sem óculos escuros nem boné, com boa luz. É a foto enviada aos leitores faciais.</div>
+    </div>
+    <div class="foto-caixa" data-so-para="funcionario prestador">
+      <label class="obr">Foto do crachá</label>
+      <div class="foto-previa" id="previa-cracha" {% if p and p.foto_cracha %}style="background-image:url('/fotos/{{ p.foto_cracha }}')"{% endif %}>{{ '' if p and p.foto_cracha else 'Sem foto' }}</div>
+      <input type="file" name="foto_cracha" accept="image/*" capture="environment" data-previa="previa-cracha">
+      <div class="acoes"><button type="button" class="sec peq" data-camera="previa-cracha">Usar a câmera</button></div>
+    </div>
+  </div>
+
+  <div class="c12"><label for="observacoes">Observações</label><textarea id="observacoes" name="observacoes">{{ v('observacoes') }}</textarea></div>
+  {% if not p %}
+  <div class="c12"><label class="check"><input type="checkbox" name="consentimento" value="1" required>
+    <span>A pessoa autorizou o uso da foto e dos dados pessoais para o controle de acesso deste condomínio (LGPD).</span></label></div>
+  {% else %}
+  <div class="c12 pequeno suave">{% if p.consentimento_em %}Consentimento registrado em {{ p.consentimento_em.strftime('%d/%m/%Y %H:%M') }}.{% endif %}</div>
+  {% endif %}
+  <div class="c12 acoes"><button>Salvar</button><a class="btn sec" href="/pessoas?condominio={{ c.id }}">Cancelar</a></div>
+</form>
+</div>
+
+{% if p %}
+<h2 id="veiculos">Veículos</h2>
+<div class="cartao">
+  {% if p.veiculos %}
+  <div class="tabela-rolagem" style="margin-bottom:16px"><table>
+    <tr><th>Placa</th><th>Marca / modelo</th><th>Cor</th><th>Ano</th><th>Tag</th><th></th></tr>
+    {% for x in p.veiculos %}
+    <tr><td><b>{{ x.placa }}</b></td><td>{{ x.marca }} {{ x.modelo }}</td><td>{{ x.cor }}</td><td>{{ x.ano }}</td><td>{{ x.tag or '—' }}</td>
+      <td><form class="inline" method="post" action="/veiculos/{{ x.id }}/excluir" data-confirmar="Remover o veículo {{ x.placa }}?"><button class="perigo peq">Remover</button></form></td></tr>
+    {% endfor %}
+  </table></div>
+  {% endif %}
+  <form method="post" action="/pessoas/{{ p.id }}/veiculos" class="grade">
+    <div class="c2"><label class="obr" for="placa">Placa</label><input type="text" id="placa" name="placa" maxlength="8" required style="text-transform:uppercase" placeholder="ABC1D23"></div>
+    <div class="c3"><label for="marca">Marca</label><input type="text" id="marca" name="marca"></div>
+    <div class="c3"><label for="modelo">Modelo</label><input type="text" id="modelo" name="modelo"></div>
+    <div class="c2"><label for="cor">Cor</label><input type="text" id="cor" name="cor"></div>
+    <div class="c2"><label for="ano">Ano</label><input type="text" id="ano" name="ano" maxlength="9"></div>
+    <div class="c4"><label for="tag">Número da tag veicular</label><input type="text" id="tag" name="tag"></div>
+    <div class="c12"><button class="sec">Adicionar veículo</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
